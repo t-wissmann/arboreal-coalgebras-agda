@@ -53,7 +53,7 @@ jobs:
     steps:
 
       # By default github actions do not pull the repo
-      - name: Checkout agda-bats4cats
+      - name: Checkout Repository File Tree
         uses: actions/checkout@v7
 
 ########################################################################
