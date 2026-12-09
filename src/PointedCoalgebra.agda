@@ -22,6 +22,7 @@ open import Categories.Functor using (Functor)
 open import Categories.Functor.Coalgebra
   using (F-Coalgebra; F-Coalgebra-Morphism; F-Coalgebra-on)
 open import Categories.Category.Construction.F-Coalgebras using (F-Coalgebras)
+import Categories.Morphism as Morphism
 
 private
   module 𝒞 = Category 𝒞
@@ -105,3 +106,13 @@ Forget-point = record
   ; homomorphism = 𝒞.Equiv.refl
   ; F-resp-≈     = λ e → e
   }
+
+------------------------------------------------------------------------
+-- Reachability
+
+-- no proper pointed subcoalgebras: every morphism into C whose
+-- underlying morphism is monic (in Set: injective) is an isomorphism
+IsReachable : PointedCoalgebra → Set (o ⊔ ℓ ⊔ e)
+IsReachable C =
+  ∀ {S : PointedCoalgebra} (m : PointedCoalgebra-Morphism S C) →
+  Morphism.Mono 𝒞 (PointedCoalgebra-Morphism.f m) → Morphism.IsIso PCoalgebras m
