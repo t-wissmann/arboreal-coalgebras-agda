@@ -8,11 +8,6 @@
 -- I = 1 this is a triple (C , c , *) with * ∈ C, as in the paper.
 -- Morphisms are F-coalgebra morphisms preserving the point, giving the
 -- category PCoalgebras (written Coalg_*(F) in the paper).
---
--- A pointed coalgebra is reachable if it has no proper pointed
--- subcoalgebra: every pointed coalgebra morphism into it whose
--- underlying morphism is monic is an isomorphism.  (In Set, the monos
--- are precisely the injective maps.)
 open import Level using (Level; _⊔_)
 open import Categories.Category using (Category)
 open import Categories.Functor using (Endofunctor)
@@ -27,7 +22,6 @@ open import Categories.Functor using (Functor)
 open import Categories.Functor.Coalgebra
   using (F-Coalgebra; F-Coalgebra-Morphism; F-Coalgebra-on)
 open import Categories.Category.Construction.F-Coalgebras using (F-Coalgebras)
-import Categories.Morphism as Morphism
 
 private
   module 𝒞 = Category 𝒞
@@ -111,29 +105,3 @@ Forget-point = record
   ; homomorphism = 𝒞.Equiv.refl
   ; F-resp-≈     = λ e → e
   }
-
-------------------------------------------------------------------------
--- Basic facts
-
--- a pointed coalgebra morphism whose underlying morphism is monic is
--- monic in PCoalgebras (the forgetful functor to 𝒞 is faithful)
-Mono-underlying⇒Mono : {X Y : PointedCoalgebra} (h : PointedCoalgebra-Morphism X Y) →
-                       Morphism.Mono 𝒞 (PointedCoalgebra-Morphism.f h) →
-                       Morphism.Mono PCoalgebras h
-Mono-underlying⇒Mono h h-mono g₁ g₂ hg₁≈hg₂ =
-  h-mono (PointedCoalgebra-Morphism.f g₁) (PointedCoalgebra-Morphism.f g₂) hg₁≈hg₂
-
-------------------------------------------------------------------------
--- Reachability
-
--- a pointed coalgebra is reachable w.r.t. a class ℳ of 𝒞-morphisms if
--- every pointed coalgebra morphism into it whose underlying morphism
--- is in ℳ is an isomorphism (in PCoalgebras).
-IsReachableWrt : ∀ {m} (ℳ : ∀ {A B} → A ⇒ B → Set m) → PointedCoalgebra → Set (o ⊔ ℓ ⊔ e ⊔ m)
-IsReachableWrt ℳ C =
-  ∀ {S : PointedCoalgebra} (h : PointedCoalgebra-Morphism S C) →
-  ℳ (PointedCoalgebra-Morphism.f h) → Morphism.IsIso PCoalgebras h
-
--- the default: ℳ = monomorphisms, i.e. no proper pointed subcoalgebras
-IsReachable : PointedCoalgebra → Set (o ⊔ ℓ ⊔ e)
-IsReachable = IsReachableWrt (Morphism.Mono 𝒞)
