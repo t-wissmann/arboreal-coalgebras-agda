@@ -64,7 +64,7 @@ open import Relation.Binary.Structures using (IsPartialOrder)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; refl; cong; cong₂; sym; trans; subst)
 open import Relation.Nullary using (¬_; Dec; yes; no)
-open import Relation.Nullary.Decidable using (_×-dec_)
+open import Relation.Nullary.Decidable using (_×?_)
 
 open import Categories.Category using (Category)
 open import Categories.Functor using (Functor)
@@ -291,7 +291,7 @@ module _ (T : PF.PointedCoalgebra) where
       Hit r m = W r ≈⊥C just x′ × m ≡ n′
 
       hit? : ∀ r m → Dec (Hit r m)
-      hit? r m = at-x′? (W r) ×-dec (m ≟ n′)
+      hit? r m = at-x′? (W r) ×? (m ≟ n′)
         where
           at-x′? : (w : Maybe C.Carrier) → Dec (w ≈⊥C just x′)
           at-x′? nothing  = no ⊥-elim
@@ -339,7 +339,7 @@ module _ (T : PF.PointedCoalgebra) where
         cut-hit (no ¬p) p = ⊥₀-elim (¬p p)
 
         hitN? : ∀ z m → Dec (z C.≈ x′ × m ≡ n′)
-        hitN? z m = dec z x′ ×-dec (m ≟ n′)
+        hitN? z m = dec z x′ ×? (m ≟ n′)
 
         t₀ : C.Carrier → Term (Maybe C.Carrier)
         t₀ z = proj₁ (c₀ z) , λ j → cut (hitN? z (toℕ j)) (proj₂ (c₀ z) j)
@@ -456,7 +456,7 @@ module _ (T : PF.PointedCoalgebra) where
       ... | x , _ , edge = solve 1 [] x n (s≤s z≤n) edge pp′ tt
       reduce (n ∷ q) (n′ ∷ q′) pp pp′ ne
         with step-inv T.A (u ⟨$⟩_) n (W q) pp | step-inv T.A (u ⟨$⟩_) n′ (W q′) pp′
-      ... | x , qx , ex | x′ , qx′ , ex′ with dec x x′ ×-dec (n ≟ n′)
+      ... | x , qx , ex | x′ , qx′ , ex′ with dec x x′ ×? (n ≟ n′)
       ...   | yes (x≈x′ , n≡n′) =
                 reduce q q′ {x} qx (≈⊥-trans T.A {W q′} {just x′} {just x} qx′ (C.sym x≈x′))
                   (λ q≡q′ → ne (cong₂ _∷_ n≡n′ q≡q′))
