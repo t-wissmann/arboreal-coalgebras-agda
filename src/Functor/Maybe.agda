@@ -23,7 +23,9 @@ open import Relation.Binary.Bundles using (Setoid)
 open import Relation.Binary.Structures using (IsPartialOrder)
 
 open import Categories.Category using (Category)
-open import Categories.Functor using (Endofunctor)
+open import Categories.Functor using (Functor; Endofunctor; _∘F_) renaming (id to idF)
+open import Categories.Functor.Properties using ([_]-resp-square)
+open import Categories.NaturalTransformation using (NaturalTransformation)
 open import Categories.Category.Instance.Setoids using (Setoids)
 
 private
@@ -154,3 +156,26 @@ map⊥-mono : {X Y : Setoid c ℓ} (f : Func X Y) →
             ∀ {x y} → _⊑⊥_ X x y → _⊑⊥_ Y (map⊥ f ⟨$⟩ x) (map⊥ f ⟨$⟩ y)
 map⊥-mono f {x = nothing}             _   = tt
 map⊥-mono f {x = just x} {y = just y} x≈y = Func.cong f x≈y
+
+------------------------------------------------------------------------
+-- The unit of +⊥: every element is a defined element, x ↦ just x
+
+η⊥ : NaturalTransformation (idF {C = Setoids c ℓ}) +⊥
+η⊥ {c} {ℓ} = record
+  { η           = λ X → record { to = just ; cong = λ x≈y → x≈y }
+  ; commute     = λ {_} {Y} _ → Setoid.refl Y
+  ; sym-commute = λ {_} {Y} _ → Setoid.refl Y
+  }
+
+-- For every endofunctor H, the natural transformation
+-- γ = H η⊥ : H → H ∘ +⊥, which maps H X into H (X ⊥) by applying H to
+-- the inclusion X → X ⊥.
+γ : (H : Endofunctor (Setoids c ℓ)) → NaturalTransformation H (H ∘F +⊥)
+γ H = record
+  { η           = λ X → H.F₁ (η X)
+  ; commute     = λ f → [ H ]-resp-square (commute f)
+  ; sym-commute = λ f → [ H ]-resp-square (sym-commute f)
+  }
+  where
+    module H = Functor H
+    open NaturalTransformation η⊥
