@@ -20,6 +20,7 @@ import Data.Maybe as M
 open M using (just; nothing)
 open import Function.Bundles using (Func; _⟨$⟩_)
 open import Relation.Binary.Bundles using (Setoid)
+open import Relation.Binary.Structures using (IsPartialOrder)
 
 open import Categories.Category using (Category)
 open import Categories.Functor using (Endofunctor)
@@ -111,3 +112,45 @@ map⊥ {X = X} {Y} f = record
            ∀ {x} → _≈⊥_ Y (map⊥ f ⟨$⟩ x) (map⊥ g ⟨$⟩ x)
     resp f≈g {x = just x}  = f≈g
     resp f≈g {x = nothing} = tt
+
+------------------------------------------------------------------------
+-- The flat order on X ⊥: ⊥ is below everything, and otherwise
+-- elements are only related when they are equal
+
+module _ (X : Setoid c ℓ) where
+  private
+    module X = Setoid X
+
+  infix 4 _⊑⊥_
+  _⊑⊥_ : M.Maybe X.Carrier → M.Maybe X.Carrier → Set ℓ
+  nothing ⊑⊥ _       = ⊤
+  just x  ⊑⊥ just y  = x X.≈ y
+  just _  ⊑⊥ nothing = Empty
+
+  ⊑⊥-reflexive : ∀ {x y} → _≈⊥_ X x y → x ⊑⊥ y
+  ⊑⊥-reflexive {just x}  {just y}  x≈y = x≈y
+  ⊑⊥-reflexive {nothing} {nothing} _   = tt
+
+  ⊑⊥-trans : ∀ {x y z} → x ⊑⊥ y → y ⊑⊥ z → x ⊑⊥ z
+  ⊑⊥-trans {nothing}                     _   _   = tt
+  ⊑⊥-trans {just x}  {just y}  {just z}  x≈y y≈z = X.trans x≈y y≈z
+
+  ⊑⊥-antisym : ∀ {x y} → x ⊑⊥ y → y ⊑⊥ x → _≈⊥_ X x y
+  ⊑⊥-antisym {just x}  {just y}  x≈y _ = x≈y
+  ⊑⊥-antisym {nothing} {nothing} _   _ = tt
+
+  ⊑⊥-isPartialOrder : IsPartialOrder (_≈⊥_ X) _⊑⊥_
+  ⊑⊥-isPartialOrder = record
+    { isPreorder = record
+      { isEquivalence = Setoid.isEquivalence (X ⊥)
+      ; reflexive     = λ {x} {y} → ⊑⊥-reflexive {x} {y}
+      ; trans         = λ {x} {y} {z} → ⊑⊥-trans {x} {y} {z}
+      }
+    ; antisym    = λ {x} {y} → ⊑⊥-antisym {x} {y}
+    }
+
+-- map⊥ f is monotone
+map⊥-mono : {X Y : Setoid c ℓ} (f : Func X Y) →
+            ∀ {x y} → _⊑⊥_ X x y → _⊑⊥_ Y (map⊥ f ⟨$⟩ x) (map⊥ f ⟨$⟩ y)
+map⊥-mono f {x = nothing}             _   = tt
+map⊥-mono f {x = just x} {y = just y} x≈y = Func.cong f x≈y
