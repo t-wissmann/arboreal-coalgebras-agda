@@ -87,8 +87,8 @@ map⊥ {X = X} {Y} f = record
 ------------------------------------------------------------------------
 -- The Maybe functor
 
-Maybe : Endofunctor (Setoids c ℓ)
-Maybe = record
++⊥ : Endofunctor (Setoids c ℓ)
++⊥ = record
   { F₀           = _⊥
   ; F₁           = map⊥
   ; identity     = λ {X} {x} → ident {X = X} {x = x}
