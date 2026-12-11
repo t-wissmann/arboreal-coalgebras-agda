@@ -24,14 +24,15 @@ module Functor.Analytic
   where
 
 open import Data.Fin using (Fin; cast)
-open import Data.Fin.Permutation using (Permutation′; _⟨$⟩ʳ_; flip; _∘ₚ_; inverseʳ)
-open import Data.Product using (_,_; proj₁; proj₂)
+open import Data.Fin.Properties using (cast-involutive)
+open import Data.Fin.Permutation using (Permutation′; _⟨$⟩ʳ_; _⟨$⟩ˡ_; flip; _∘ₚ_; inverseʳ; inverseˡ)
+open import Data.Product using (Σ-syntax; _,_; proj₁; proj₂)
 open import Function.Bundles using (Func; _⟨$⟩_)
 open import Relation.Binary.Core using (Rel; _⇒_)
 open import Relation.Binary.Bundles using (Setoid)
 open import Relation.Binary.Definitions using (Reflexive; Sym; Trans)
 open import Relation.Binary.Structures using (IsEquivalence)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; subst; cong; sym; trans)
 open import Relation.Unary using (_∈_)
 
 open import Categories.Functor using (Endofunctor)
@@ -42,7 +43,7 @@ open AnalyticSignature.AnalyticSignature ASig public
   using (signature; G; isSubgroup; module isSubgroup)
 
 open import Functor.Polynomial signature as P public
-  using (Σ; ar; Term; map; Lift; _▸_; Pointwise-loop⁺; Pointwise-loop⁻; Lift-refl; Lift-map)
+  using (Σ; ar; Term; map; Lift; _▸_; Pointwise-loop⁺; Pointwise-loop⁻; Lift-refl; Lift-map; Lift-mono)
 
 ------------------------------------------------------------------------
 -- Permuting the arguments of a term
@@ -65,6 +66,10 @@ module _ {a r} {A : Set a} (R : Rel A r) where
       lifted : Lift R (permute t perm) u
 
 module _ {a} {A : Set a} where
+
+  -- related terms have the same symbol
+  Perm-symbol : ∀ {r} {R : Rel A r} {t u} → Perm R t u → proj₁ t ≡ proj₁ u
+  Perm-symbol (_ ∶ _ ▸ l) = Lift.symbol l
 
   -- every lifted relation is one up to symmetries (by the identity)
   Lift⇒Perm : ∀ {r} {R : Rel A r} → Lift R ⇒ Perm R
@@ -103,6 +108,10 @@ module _ {a} {A : Set a} where
       pw″ i = R-trans (Pointwise-loop⁻ R refl {xs∘π} {ys} pw (ρ ⟨$⟩ʳ i))
                       (Pointwise-loop⁻ R′ refl {ys∘ρ} {zs} pw′ i)
 
+  -- lifting up to symmetries is monotone in the relation
+  Perm-mono : ∀ {r r′} {R : Rel A r} {R′ : Rel A r′} → R ⇒ R′ → Perm R ⇒ Perm R′
+  Perm-mono R⇒R′ (π ∶ π∈G ▸ l) = π ∶ π∈G ▸ Lift-mono R⇒R′ l
+
   Perm-isEquivalence : ∀ {r} {R : Rel A r} → IsEquivalence R → IsEquivalence (Perm R)
   Perm-isEquivalence R-equiv = record
     { refl  = Perm-refl R.refl
@@ -110,6 +119,44 @@ module _ {a} {A : Set a} where
     ; trans = Perm-trans R.trans
     }
     where module R = IsEquivalence R-equiv
+
+------------------------------------------------------------------------
+-- Corresponding positions
+--
+-- If Perm R t u, then every argument position i of t corresponds to an
+-- argument position Perm-to P i of u, such that the arguments at i and
+-- at Perm-to P i are related.  This correspondence is a bijection.
+
+module _ {a r} {A : Set a} {R : Rel A r} where
+
+  Perm-to : ∀ {t u} → Perm R t u → Fin (ar (proj₁ t)) → Fin (ar (proj₁ u))
+  Perm-to (π ∶ _ ▸ l) i = cast (cong ar (Lift.symbol l)) (π ⟨$⟩ˡ i)
+
+  Perm-to-rel : ∀ {t u} (P : Perm R t u) i → R (proj₂ t i) (proj₂ u (Perm-to P i))
+  Perm-to-rel {σ , xs} {_ , ys} (π ∶ _ ▸ (q ▸ pw)) i =
+    subst (λ j → R (xs j) (ys (cast (cong ar q) (π ⟨$⟩ˡ i)))) (inverseʳ π) (pw (π ⟨$⟩ˡ i))
+
+  Perm-to-injective : ∀ {t u} (P : Perm R t u) {i j} → Perm-to P i ≡ Perm-to P j → i ≡ j
+  Perm-to-injective (π ∶ _ ▸ (q ▸ _)) {i} {j} e =
+    trans (sym (inverseʳ π))
+      (trans (cong (π ⟨$⟩ʳ_)
+               (trans (sym (cast-involutive (sym (cong ar q)) (cong ar q) (π ⟨$⟩ˡ i)))
+                 (trans (cong (cast (sym (cong ar q))) e)
+                        (cast-involutive (sym (cong ar q)) (cong ar q) (π ⟨$⟩ˡ j)))))
+             (inverseʳ π))
+
+  Perm-to-onto : ∀ {t u} (P : Perm R t u) j → Σ[ i ∈ Fin (ar (proj₁ t)) ] Perm-to P i ≡ j
+  Perm-to-onto (π ∶ _ ▸ (q ▸ _)) j =
+    π ⟨$⟩ʳ cast (sym (cong ar q)) j ,
+    trans (cong (cast (cong ar q)) (inverseˡ π)) (cast-involutive (cong ar q) (sym (cong ar q)) j)
+
+  -- relating other arguments along the same correspondence
+  Perm-reindex : ∀ {b r′} {B : Set b} {R′ : Rel B r′} {σ σ′ xs ys} (P : Perm R (σ , xs) (σ′ , ys)) →
+                 {xs′ : Fin (ar σ) → B} {ys′ : Fin (ar σ′) → B} →
+                 (∀ i → R′ (xs′ i) (ys′ (Perm-to P i))) → Perm R′ (σ , xs′) (σ′ , ys′)
+  Perm-reindex {R′ = R′} (π ∶ π∈G ▸ (q ▸ _)) {xs′} {ys′} h =
+    π ∶ π∈G ▸ (q ▸ λ i → subst (λ k → R′ (xs′ (π ⟨$⟩ʳ i)) (ys′ (cast (cong ar q) k)))
+                            (inverseˡ π) (h (π ⟨$⟩ʳ i)))
 
 -- map preserves relations up to symmetries
 Perm-map : ∀ {a b r r′} {A : Set a} {B : Set b} {R : Rel A r} {R′ : Rel B r′}
