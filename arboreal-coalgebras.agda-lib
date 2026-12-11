@@ -1,0 +1,3 @@
+name: arboreal-coalgebras
+depend: agda-categories
+include: src/
