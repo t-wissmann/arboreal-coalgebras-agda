@@ -116,3 +116,40 @@ IsReachable : PointedCoalgebra → Set (o ⊔ ℓ ⊔ e)
 IsReachable C =
   ∀ {S : PointedCoalgebra} (m : PointedCoalgebra-Morphism S C) →
   Morphism.Mono 𝒞 (PointedCoalgebra-Morphism.f m) → Morphism.IsIso PCoalgebras m
+
+-- reachability only depends on the structure up to ≈
+IsReachable-resp-≈ : ∀ {A} {α α′ : F-Coalgebra-on F A} {* : I ⇒ A} → α ≈ α′ →
+                     IsReachable (pointed A α *) → IsReachable (pointed A α′ *)
+IsReachable-resp-≈ {A} {α} {α′} {*} α≈α′ reach {S} m m-mono = record
+  { inv = record
+    { morphism        = record
+      { f        = n.f
+      ; commutes = begin
+          S.α ∘ n.f       ≈⟨ n.commutes ⟩
+          F.₁ n.f ∘ α     ≈⟨ refl⟩∘⟨ α≈α′ ⟩
+          F.₁ n.f ∘ α′    ∎
+      }
+    ; preserves-point = n.preserves-point
+    }
+  ; iso = record { isoˡ = isoˡ ; isoʳ = isoʳ }
+  }
+  where
+    module S = PointedCoalgebra S
+    module m = PointedCoalgebra-Morphism m
+    open 𝒞.HomReasoning
+
+    -- m is also a morphism into (A , α , *)
+    m′ : PointedCoalgebra-Morphism S (pointed A α *)
+    m′ = record
+      { morphism        = record
+        { f        = m.f
+        ; commutes = begin
+            α ∘ m.f         ≈⟨ α≈α′ ⟩∘⟨refl ⟩
+            α′ ∘ m.f        ≈⟨ m.commutes ⟩
+            F.₁ m.f ∘ S.α   ∎
+        }
+      ; preserves-point = m.preserves-point
+      }
+
+    open Morphism.IsIso (reach m′ m-mono)
+    module n = PointedCoalgebra-Morphism inv

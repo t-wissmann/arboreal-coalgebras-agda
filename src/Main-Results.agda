@@ -56,3 +56,33 @@ module _ {s : Level} (Sig : Signature s) {c ℓ : Level} where
                    → Decidable (Setoid._≈_ (PF.PointedCoalgebra.A T))
                    → OT.IsTree γ⟨ T ⟩ → SE.IsTree T
   ordered⇒splitEpi = TP.ordered⇒splitEpi
+
+  -- The same holds for the variant H⊤ of H in which all all-bottom
+  -- terms (in particular all nullary symbols) are identified and a top
+  -- element is added (H_⊥ in Remark rem:old-def-of-tree), with the
+  -- natural transformation σ = ι ∘ γ : F_Σ → H⊤ in place of γ.  This
+  -- reduces to the above, because trees for H and H⊤ agree along
+  -- ι : H → H⊤ (Tree.PolynomialCSL).
+  open import Functor.OrderedPolynomialCSL Sig using (H⊤; ordered⊤; σ)
+  import Tree.PolynomialCSL Sig {c} {ℓ} 𝟙 as TPC
+
+  module PH⊤ = PointedCoalgebra (H⊤ {c} {ℓ}) 𝟙
+  module OT⊤ = Tree.OrderEnriched (ordered⊤ {c} {ℓ}) 𝟙
+
+  -- (C , c , *) ↦ (C , σ_C ∘ c , *)
+  σ⟨_⟩ : PF.PointedCoalgebra → PH⊤.PointedCoalgebra
+  σ⟨ T ⟩ = PH⊤.pointed T.A (σ[ T.A ] ∘ T.α) T.point
+    where
+      module T = PF.PointedCoalgebra T
+      open Category 𝒮 using (_∘_)
+      σ[_] : (X : Setoid (s ⊔ c) (s ⊔ ℓ)) → Func _ _
+      σ[_] = NaturalTransformation.η (σ {c} {ℓ})
+
+  splitEpi⇒ordered⊤ : (T : PF.PointedCoalgebra)
+                    → SE.IsTree T → OT⊤.IsTree σ⟨ T ⟩
+  splitEpi⇒ordered⊤ T tree = TPC.tree⇒ (TP.γ⟨ T ⟩) (TP.splitEpi⇒ordered T tree)
+
+  ordered⊤⇒splitEpi : (T : PF.PointedCoalgebra)
+                    → Decidable (Setoid._≈_ (PF.PointedCoalgebra.A T))
+                    → OT⊤.IsTree σ⟨ T ⟩ → SE.IsTree T
+  ordered⊤⇒splitEpi T dec tree = TP.ordered⇒splitEpi T dec (TPC.tree⇐ (TP.γ⟨ T ⟩) tree)
