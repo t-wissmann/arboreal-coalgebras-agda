@@ -111,10 +111,21 @@ jobs:
       - name: Generate HTML
         run: ${{ env.AGDA }} --html --html-dir html src/index.agda
 
-      - name: Upload HTML as a Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      # The deployed tree consists of the committed sources (as exported by
+      # `git archive`, so it honours `export-ignore` in .gitattributes) plus
+      # the generated HTML in the subdirectory html/.
+      - name: Assemble sources and HTML
+        run: |
+          mkdir site
+          git archive HEAD | tar -x -C site
+          cp -r html site/html
+
+      - name: Upload sources and HTML as an artifact
+        uses: actions/upload-artifact@v4
         with:
-          path: html
+          name: site
+          path: site
+          include-hidden-files: true
 
 ########################################################################
 ## CACHING: SAVE
@@ -135,28 +146,35 @@ jobs:
 ########################################################################
 ## DEPLOYMENT
 ##
-## Deploying to GitHub Pages needs a dedicated job with its own
-## permissions and environment; see
-## https://github.com/actions/deploy-pages#readme
-##
-## This requires "Build and deployment > Source" to be set to
-## "GitHub Actions" in the repository's Pages settings.
+## The committed sources together with the generated HTML (in html/) are
+## force-pushed to the `gh-pages` branch (a single commit, without
+## history), so that branch's tree doubles as a source+doc tarball. To
+## serve it, set "Build and deployment > Source" to "Deploy from a branch"
+## with branch `gh-pages` and folder `/ (root)` in the repository's Pages
+## settings; the documentation is then at <pages-url>/html/.
 ##
 ########################################################################
 
   deploy:
-    name: Deploy HTML to GitHub Pages
+    name: Deploy sources and HTML to the gh-pages branch
     # Only deploy if the build follows from pushing to main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
     permissions:
-      pages: write      # to deploy to Pages
-      id-token: write   # to verify the deployment originates from an appropriate source
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write   # to push to the gh-pages branch
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Download sources and HTML artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      - name: Push sources and HTML to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: site
+          force_orphan: true
+          commit_message: "Deploy HTML for ${{ github.sha }}"
